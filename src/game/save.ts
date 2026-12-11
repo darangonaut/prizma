@@ -23,10 +23,30 @@ export function loadSave(store: Storage | null, lang: string): SaveData {
     const raw = store?.getItem(KEY);
     if (!raw) return emptySave(lang);
     const data = JSON.parse(raw) as Partial<SaveData>;
-    return { ...emptySave(lang), ...data };
+    return sanitize({ ...emptySave(lang), ...data }, lang);
   } catch {
     return emptySave(lang);
   }
+}
+
+/** Poškodené alebo ručne upravené uloženie nesmie zhodiť hru: zlé polia sa vrátia na predvolené. */
+function sanitize(data: SaveData, lang: string): SaveData {
+  const empty = emptySave(lang);
+  const best: Record<string, number> = {};
+  if (data.best && typeof data.best === 'object')
+    for (const [id, v] of Object.entries(data.best))
+      if (typeof v === 'number' && Number.isFinite(v) && v >= 0) best[id] = v;
+  const int = (v: unknown, d: number) =>
+    typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : d;
+  return {
+    unlocked: int(data.unlocked, empty.unlocked),
+    best,
+    deaths: int(data.deaths, empty.deaths),
+    seen: Array.isArray(data.seen) ? data.seen.filter((s) => typeof s === 'string') : empty.seen,
+    finished: data.finished === true,
+    lang: typeof data.lang === 'string' ? data.lang : empty.lang,
+    muted: data.muted === true,
+  };
 }
 
 export function writeSave(store: Storage | null, data: SaveData): void {
@@ -47,8 +67,10 @@ export function recordWin(
 ): boolean {
   save.unlocked = Math.max(save.unlocked, Math.min(count - 1, index + 1));
   if (index === count - 1) save.finished = true;
+  // Porovnáva sa zaokrúhlený čas, aby rovnaký zobrazený čas nebol „nový rekord“.
+  const rounded = Math.round(time * 100) / 100;
   const old = save.best[id];
-  if (old !== undefined && old <= time) return false;
-  save.best[id] = Math.round(time * 100) / 100;
+  if (old !== undefined && old <= rounded) return false;
+  save.best[id] = rounded;
   return true;
 }

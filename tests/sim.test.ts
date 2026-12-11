@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '@/game/levels';
-import { emptySave, recordWin } from '@/game/save';
+import { emptySave, loadSave, recordWin } from '@/game/save';
 import { CHASER_WAKE, Sim, blinkPhase } from '@/game/sim';
 import { mirror, type Ev, type LevelDef } from '@/game/types';
 
@@ -231,5 +231,27 @@ describe('uloženie', () => {
     recordWin(save, 4, 'x', 9, 5);
     expect(save.finished).toBe(true);
     expect(save.unlocked).toBe(4);
+  });
+
+  it('rovnaký zaokrúhlený čas nie je nový rekord', () => {
+    const save = emptySave();
+    recordWin(save, 0, 'p1', 5.23, 5);
+    expect(recordWin(save, 0, 'p1', 5.226, 5)).toBe(false);
+    expect(save.best.p1).toBe(5.23);
+  });
+
+  it('poškodené uloženie sa načíta bezpečne', () => {
+    const store = (raw: string) => ({ getItem: () => raw }) as unknown as Storage;
+    const bad = loadSave(
+      store(JSON.stringify({ unlocked: '7', best: { a: 'x', b: 3.5 }, seen: 'nope', deaths: -1 })),
+      'sk',
+    );
+    expect(bad.unlocked).toBe(0);
+    expect(bad.best).toEqual({ b: 3.5 });
+    expect(bad.seen).toEqual([]);
+    expect(bad.deaths).toBe(0);
+    expect(bad.lang).toBe('sk');
+    expect(loadSave(store('{nie je json'), 'en')).toEqual(emptySave('en'));
+    expect(loadSave(store('null'), 'en')).toEqual(emptySave('en'));
   });
 });
