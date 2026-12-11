@@ -59,11 +59,11 @@ TypeScript, Vite and PixiJS 8. All graphics are vector shapes drawn in code, fin
 ```bash
 npm install
 npm run dev          # local server
-npm test             # tests, including a solver that proves every level can be cleared
+npm test             # tests, including a grid solver for every level (static map only)
 npm run deploy:pages # build and publish to GitHub Pages
 ```
 
 - `src/game/` holds pure, deterministic game logic with no PixiJS or DOM: the simulation (`sim.ts`), the mirrors (`types.ts`) and the levels (`levels.ts`). Each window is an 11 × 11 ASCII map; the legend is at the top of `levels.ts`.
-- `tests/solve.ts` solves every level on the grid: all copies step at once, each mirrored, with anchors and dashes, avoiding spikes. The tests check that every level can be cleared, that nothing can kill you before you move, and that each chapter adds exactly one reality.
+- `tests/solve.ts` solves every level on the grid: all copies step at once, each mirrored, with anchors and dashes, avoiding spikes. It only checks the static map — walls, spikes and shards. It ignores every moving hazard (saws, lasers, turrets, the drowned, flickering floor, the Heart's rings of light) and the clock, so it shows that a route to every shard exists, not that a level can be survived or cleared within its star time. The tests also check that nothing can kill you before you move and that each chapter adds exactly one reality.
 - `tests/sim.test.ts` covers the mirrors, walls, anchors, every hazard, shard waves and saving.
 - `src/render/` holds the renderer and the shader, `src/audio/` the synth, `src/input/` keyboard, touch and gamepad, and `src/ui/` the texts in three languages and the title animation.
